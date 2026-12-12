@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beats</title>
+<style>
+:root{color-scheme:light}
+html,body{margin:0;padding:0;background:#fff}
+#bs{--ink:#121317;--mut:#686d76;--line:#e7e8ec;--soft:#f5f6f8;--blue:#2b47f5;--red:#c0262d;--green:#117a45;
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;
+  max-width:1080px;margin:0 auto;padding:16px;display:flow-root;-webkit-text-size-adjust:100%}
+#bs *{box-sizing:border-box}
+#bs [hidden]{display:none!important}
+#bs h2{font-size:19px;line-height:1.25;margin:0;letter-spacing:-.01em;overflow-wrap:anywhere}
+#bs h3{font-size:15px;margin:0;font-weight:600}
+#bs p{margin:0}
+#bs button,#bs input,#bs textarea{font:inherit;color:inherit}
+#bs button,#bs .btn{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;min-height:38px;
+  text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:550;line-height:1.2}
+#bs button:hover,#bs .btn:hover{border-color:#b9bcc4}
+#bs button:disabled{opacity:.55;cursor:default}
+#bs .primary{background:var(--ink);border-color:var(--ink);color:#fff}
+#bs .primary:hover{background:#000}
+#bs .link{border:0;background:none;padding:4px 2px;min-height:0;color:var(--mut);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+#bs .link:hover{color:var(--ink)}
+#bs .danger{color:var(--red)}
+#bs :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#bs input:not([type=range]):not([type=file]),#bs textarea{width:100%;border:1px solid #d6d8de;border-radius:8px;padding:9px 11px;font-size:16px;background:#fff}
+#bs textarea{min-height:96px;resize:vertical}
+#bs label.f{display:block;font-weight:550;font-size:14px}
+#bs label.f>input,#bs label.f>textarea{margin-top:5px;font-weight:400}
+#bs .hint{color:var(--mut);font-size:13px;font-weight:400}
+#bs .msg{font-size:14px;color:var(--red);white-space:pre-line}
+#bs .msg.ok{color:var(--green)}
+#bs .msg:empty{display:none}
+
+/* toolbar */
+#bs .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+#bs .chips{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 300px}
+#bs .chip{border-radius:999px;padding:6px 14px;min-height:34px;font-size:14px}
+#bs .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#bs .bar input[type=search]{width:220px;flex:1 1 180px;max-width:280px;border-radius:999px;padding:7px 14px}
+
+/* producer sections */
+#bs section.prod{margin-top:26px}
+#bs .prod-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+#bs .prod-head span{color:var(--mut);font-size:13px;white-space:nowrap}
+#bs .empty{color:var(--mut);padding:18px 0}
+#bs .more{margin-top:12px}
+
+/* beat rows */
+#bs .item{border-bottom:1px solid var(--line)}
+#bs .beat{display:grid;grid-template-columns:56px minmax(0,1.2fr) minmax(0,1.5fr) 42px 38px 124px;grid-template-areas:"art info wave time dl buy";gap:14px;align-items:center;padding:12px 0}
+#bs .art{grid-area:art;width:56px;height:56px;padding:0;border:0;border-radius:8px;overflow:hidden;position:relative;background:var(--soft)}
+#bs .art img{width:100%;height:100%;object-fit:cover;display:block}
+#bs .art i{position:absolute;left:12px;top:12px;width:32px;height:32px;border-radius:50%;background:rgba(18,19,23,.82);display:flex;align-items:center;justify-content:center}
+#bs .art svg{width:16px;height:16px;fill:#fff}
+#bs .item.on .art i{background:var(--blue)}
+#bs .info{grid-area:info;min-width:0}
+#bs .info h3,#bs .info p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bs .info p{color:var(--mut);font-size:13px}
+#bs .wave{grid-area:wave;position:relative;height:38px}
+#bs .wave svg{position:absolute;inset:0;width:100%;height:100%;fill:#d5d7de}
+#bs .wave svg.fill{fill:var(--blue);clip-path:inset(0 100% 0 0)}
+#bs .wave input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+#bs .wave:focus-within{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+#bs .time{grid-area:time;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
+#bs .dl{grid-area:dl;width:38px;padding:0}
+#bs .dl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bs .buy{grid-area:buy;width:124px;padding-left:8px;padding-right:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#bs .sold{grid-area:buy;width:124px;text-align:center;color:var(--mut);font-weight:600;font-size:14px}
+
+/* lease panel */
+#bs .panel{background:var(--soft);border-radius:12px;padding:18px;margin:0 0 14px}
+#bs .leases{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:16px}
+#bs .lease{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#bs .lease b{font-size:22px;font-variant-numeric:tabular-nums}
+#bs .panel ol{margin:6px 0 12px;padding-left:20px}
+#bs .terms{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}
+#bs .manual{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+
+/* account screens */
+#bs .box{max-width:420px;margin:12px auto}
+#bs .wide{max-width:660px;margin:0 auto}
+#bs form{display:flex;flex-direction:column;gap:12px;margin:0}
+#bs .tabs{display:flex;gap:6px;margin:14px 0}
+#bs .tabs button{flex:1}
+#bs .tabs [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#bs .block{border-top:1px solid var(--line);padding:22px 0}
+#bs .block>h2{margin-bottom:14px}
+#bs .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+#bs .drop{display:block;border:2px dashed #c9ccd4;border-radius:12px;padding:22px;text-align:center;cursor:pointer}
+#bs .drop.over{border-color:var(--blue);background:#f1f3ff}
+#bs .drop strong{display:block;overflow-wrap:anywhere}
+#bs .drop input{position:absolute;opacity:0;width:1px;height:1px}
+#bs .drop:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+#bs input[type=file]{display:block;max-width:100%;font-size:14px;margin-top:6px}
+#bs summary{cursor:pointer;font-weight:550;font-size:14px;margin-bottom:8px}
+#bs progress{width:100%;height:10px;accent-color:var(--blue)}
+#bs .mine{border-bottom:1px solid var(--line);padding:12px 0}
+#bs .mine-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#bs .mine-row div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+#bs .mine form{margin-top:12px}
+#bs .note{background:#fff7e0;border:1px solid #f0dc9d;border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:14px}
+#bs .foot{display:flex;justify-content:flex-end;margin-top:22px;font-size:13px}
+
+@media (max-width:700px){
+  #bs{padding:12px}
+  #bs .beat{grid-template-columns:56px minmax(0,1fr) 38px 124px;grid-template-areas:"art info info info" "wave wave wave time" ". . dl buy";gap:10px}
+  #bs .panel{padding:12px}
+}
+</style>
+</head>
+<body>
+<div id="bs"></div>
+<noscript>Please turn on JavaScript to see the beats.</noscript>
+<script>
+(function () {
+'use strict';
+
+/* =====================  YOUR SETTINGS (edit these two lines)  ===================== */
+var SUPABASE_URL = 'https://bkzzhrudzomhsrjitsbs.supabase.co';   // Supabase -> Project Settings -> Data API -> Project URL
+var SUPABASE_KEY = 'sb_publishable_NviKZT5H_I9SzM5q5fDJwg_p8uGsRNG';               // Supabase -> Project Settings -> API Keys -> Publishable key
+var CURRENCY = 'USD';                                    // currency used for all prices
+/* ================================================================================== */
+
+SUPABASE_URL = SUPABASE_URL.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+SUPABASE_KEY = SUPABASE_KEY.trim();
+
+var root = document.getElementById('bs');
+var MAX_BYTES = 50 * 1024 * 1024;
+var TYPES = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4' };
+var LEASES = [
+  { field: 'price_mp3', label: 'MP3 lease' },
+  { field: 'price_wav', label: 'WAV lease' },
+  { field: 'price_exclusive', label: 'Exclusive rights' }
+];
+var state = { producers: [], beats: [], me: null, filter: 'all', query: '', open: null, more: {}, loaded: false };
+var uploading = false;
+
+/* ---------- small helpers ---------- */
+function h(tag, props) {
+  var el = document.createElement(tag);
+  Object.keys(props || {}).forEach(function (k) {
+    var v = props[k];
+    if (v == null || v === false) return;
+    if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  });
+  for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+  return el;
+}
+function add(el, c) {
+  if (c == null || c === false) return;
+  if (Array.isArray(c)) c.forEach(function (x) { add(el, x); });
+  else el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+}
+function svg(markup, cls, box, stretch) {
+  var t = document.createElement('div');
+  t.innerHTML = '<svg viewBox="' + (box || '0 0 24 24') + '"' + (stretch ? ' preserveAspectRatio="none"' : '') + ' aria-hidden="true" focusable="false">' + markup + '</svg>';
+  if (cls) t.firstChild.setAttribute('class', cls);
+  return t.firstChild;
+}
+var ICON_PLAY = '<path d="M7 4.5v15l12-7.5z"/>';
+var ICON_PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+var ICON_DOWN = '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>';
+
+function money(n) {
+  try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: CURRENCY }).format(n).replace(/\.00$/, ''); }
+  catch (e) { return n + ' ' + CURRENCY; }
+}
+function clock(s) {
+  if (!isFinite(s) || s == null) return '';
+  s = Math.round(s);
+  return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+}
+function uid() {
+  var a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+}
+function publicUrl(path) { return SUPABASE_URL + '/storage/v1/object/public/beats/' + path; }
+function producerOf(beat) { return state.producers.find(function (p) { return p.id === beat.producer_id; }); }
+function priceOf(beat, p, field) {
+  var v = beat[field] != null ? beat[field] : p[field];
+  return v == null ? null : Number(v);
+}
+function parsePrice(input, label) {
+  var raw = input.value.trim().replace(/[$,\s]/g, '');
+  if (raw === '') return null;
+  var n = Number(raw);
+  if (!/^\d+(\.\d{1,2})?$/.test(raw) || n < 1 || n > 999999) throw new Error(label + ' price must be a number from 1 to 999999, like 29.99.');
+  return n;
+}
+function parseBpm(input) {
+  var raw = input.value.trim();
+  if (raw === '') return null;
+  var n = Number(raw);
+  if (!Number.isInteger(n) || n < 20 || n > 400) throw new Error('BPM must be a whole number from 20 to 400.');
+  return n;
+}
+
+/* ---------- login session ---------- */
+var STORE_KEY = 'beatstore-session', memory = null, canStore = false;
+try { localStorage.setItem(STORE_KEY + '-t', '1'); localStorage.removeItem(STORE_KEY + '-t'); canStore = true; } catch (e) {}
+function getSession() {
+  if (!canStore) return memory;
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { return null; }
+}
+function setSession(s) {
+  memory = s;
+  if (!canStore) return;
+  try { if (s) localStorage.setItem(STORE_KEY, JSON.stringify(s)); else localStorage.removeItem(STORE_KEY); } catch (e) {}
+}
+function saveSession(j) {
+  setSession({ access: j.access_token, refresh: j.refresh_token, expires: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), id: j.user.id, email: j.user.email });
+}
+var refreshing = null;
+async function freshToken() {
+  var s = getSession();
+  if (!s) return null;
+  if (s.expires - Date.now() / 1000 > 90) return s.access;
+  if (!refreshing) {
+    refreshing = request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh } })
+      .then(function (j) { saveSession(j); return j.access_token; })
+      .catch(function (e) {
+        if (e.status >= 400 && e.status < 500 && e.status !== 429) {
+          var now = getSession();
+          if (now && now.refresh !== s.refresh) return now.access;   // another tab already refreshed
+          setSession(null);
+          throw new Error('Your login expired. Please log in again.');
+        }
+        throw e;
+      })
+      .finally(function () { refreshing = null; });
+  }
+  return refreshing;
+}
+
+/* ---------- talking to Supabase ---------- */
+async function request(path, opt) {
+  opt = opt || {};
+  var headers = { apikey: SUPABASE_KEY };
+  if (opt.token) headers.Authorization = 'Bearer ' + opt.token;
+  if (opt.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (opt.prefer) headers.Prefer = opt.prefer;
+  var res;
+  try {
+    res = await fetch(SUPABASE_URL + path, { method: opt.method || 'GET', headers: headers, body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined, cache: 'no-store' });
+  } catch (e) {
+    throw new Error('Could not reach the server. Check your internet connection and try again.');
+  }
+  var text = await res.text(), json = null;
+  try { json = text ? JSON.parse(text) : null; } catch (e) {}
+  if (!res.ok) throw apiError(res.status, json);
+  return json;
+}
+function apiError(status, j) {
+  j = j || {};
+  var m = j.msg || j.message || j.error_description || j.error || ('Server error ' + status);
+  var code = String(j.error_code || j.code || '');
+  if (/invalid login credentials/i.test(m)) m = 'Wrong email or password.';
+  else if (/already (been )?registered/i.test(m) || code === 'user_already_exists') m = 'That email already has an account. Use "Log in" instead.';
+  else if (/email not confirmed/i.test(m)) m = 'Confirm your email first (check your inbox), then log in.';
+  else if (code === '23505') m = 'That name is already taken. Pick another one.';
+  else if (code === '23514') m = 'One of the fields has a value that is not allowed. Check it and try again.';
+  else if (status === 429) m = 'Too many tries. Wait a minute and try again.';
+  var e = new Error(m);
+  e.status = status;
+  return e;
+}
+async function authed(path, opt) {
+  var token = await freshToken();
+  if (!token) throw new Error('Please log in again.');
+  return request(path, Object.assign({}, opt, { token: token }));
+}
+function rpc(name, body, needsLogin) {
+  return (needsLogin ? authed : request)('/rest/v1/rpc/' + name, { method: 'POST', body: body });
+}
+async function uploadFile(path, blob, type, onProgress) {
+  var token = await freshToken();
+  if (!token) throw new Error('Please log in again.');
+  return new Promise(function (resolve, reject) {
+    var x = new XMLHttpRequest();
+    x.open('POST', SUPABASE_URL + '/storage/v1/object/beats/' + path);
+    x.setRequestHeader('apikey', SUPABASE_KEY);
+    x.setRequestHeader('Authorization', 'Bearer ' + token);
+    x.setRequestHeader('Content-Type', type);
+    x.setRequestHeader('cache-control', 'max-age=31536000');
+    x.upload.onprogress = function (e) { if (onProgress && e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.onload = function () {
+      if (x.status >= 200 && x.status < 300) return resolve();
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 413 || (j && String(j.statusCode) === '413')) return reject(new Error('That file is too big. The limit is 50 MB.'));
+      reject(apiError(x.status, j));
+    };
+    x.onerror = x.onabort = function () { reject(new Error('The upload was interrupted. Check your connection and try again.')); };
+    x.send(blob);
+  });
+}
+function removeFiles(paths) {
+  paths = paths.filter(Boolean);
+  if (!paths.length) return Promise.resolve();
+  return authed('/storage/v1/object/beats', { method: 'DELETE', body: { prefixes: paths } });
+}
+
+async function loadData() {
+  var r = await Promise.all([
+    request('/rest/v1/producers?select=*&order=created_at.asc'),
+    request('/rest/v1/beats?select=*&order=created_at.desc')
+  ]);
+  state.producers = r[0];
+  state.beats = r[1];
+  state.loaded = true;
+}
+async function loadMe() {
+  var s = getSession();
+  state.me = null;
+  if (!s) return null;
+  var rows = await authed('/rest/v1/producers?select=*&id=eq.' + s.id);
+  state.me = rows[0] || null;
+  return state.me;
+}
+
+/* ---------- audio player ---------- */
+var audio = new Audio();
+audio.preload = 'none';
+var current = null, pendingSeek = null, scrubbing = false;
+function load(beat) {
+  current = beat.id;
+  pendingSeek = null;
+  audio.src = publicUrl(beat.audio_path);
+}
+function play() {
+  var p = audio.play();
+  if (p) p.catch(function (e) { if (e.name !== 'AbortError') paintPlayer('Could not play this beat. Try again.'); });
+}
+function toggle(beat) {
+  if (current !== beat.id) { load(beat); play(); }
+  else if (audio.paused) play();
+  else audio.pause();
+  paintPlayer();
+}
+function seek(beat, ratio) {
+  if (current !== beat.id) load(beat);
+  if (audio.readyState >= 1 && isFinite(audio.duration)) audio.currentTime = ratio * audio.duration;
+  else pendingSeek = ratio;
+  play();
+  paintPlayer();
+}
+function paintPlayer(error) {
+  root.querySelectorAll('.item').forEach(function (item) {
+    var beat = state.beats.find(function (b) { return b.id === item.dataset.id; });
+    if (!beat) return;
+    var on = current === beat.id, playing = on && !audio.paused;
+    item.classList.toggle('on', on);
+    var art = item.querySelector('.art');
+    if (art.dataset.playing !== String(playing)) {
+      art.dataset.playing = String(playing);
+      art.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + beat.title);
+      art.querySelector('i').replaceChildren(svg(playing ? ICON_PAUSE : ICON_PLAY));
+    }
+    var dur = on && isFinite(audio.duration) ? audio.duration : beat.duration;
+    var ratio = on && dur ? Math.min(1, audio.currentTime / dur) : 0;
+    item.querySelector('.fill').style.clipPath = 'inset(0 ' + (100 - ratio * 100) + '% 0 0)';
+    if (!(scrubbing && on)) item.querySelector('.wave input').value = Math.round(ratio * 1000);
+    item.querySelector('.time').textContent = on && audio.currentTime > 0 ? clock(audio.currentTime) : clock(beat.duration);
+    if (error && on) item.querySelector('.info p').textContent = error;
+  });
+}
+['play', 'pause', 'ended', 'timeupdate', 'emptied'].forEach(function (ev) { audio.addEventListener(ev, function () { paintPlayer(); }); });
+audio.addEventListener('loadedmetadata', function () {
+  if (pendingSeek != null && isFinite(audio.duration)) audio.currentTime = pendingSeek * audio.duration;
+  pendingSeek = null;
+});
+audio.addEventListener('error', function () { if (audio.getAttribute('src')) paintPlayer('Could not play this beat. Try again.'); });
+
+/* ---------- store page ---------- */
+function wavePath(peaks) {
+  var list = peaks && peaks.length ? peaks : Array.from({ length: 80 }, function () { return 18; });
+  return { box: '0 0 ' + list.length * 3 + ' 100', d: '<path d="' + list.map(function (v, i) {
+    var hgt = Math.max(6, Math.min(100, v));
+    return 'M' + i * 3 + ' ' + (50 - hgt / 2) + 'h2v' + hgt + 'h-2z';
+  }).join('') + '"/>' };
+}
+
+function beatItem(beat, p) {
+  var prices = LEASES.map(function (l) { return priceOf(beat, p, l.field); }).filter(function (v) { return v != null; });
+  var meta = [beat.bpm ? beat.bpm + ' BPM' : '', beat.music_key, beat.tags].filter(Boolean).join(', ');
+  var w = wavePath(beat.peaks);
+  var item = h('div', { class: 'item', 'data-id': beat.id });
+  var range = h('input', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Seek in ' + beat.title,
+    oninput: function () { scrubbing = true; seek(beat, this.value / 1000); },
+    onchange: function () { scrubbing = false; },
+    onpointerup: function () { scrubbing = false; },
+    onblur: function () { scrubbing = false; } });
+  var buy = null;
+  if (beat.sold) buy = h('span', { class: 'sold', text: 'Sold' });
+  else if (prices.length) {
+    buy = h('button', { type: 'button', class: 'buy primary', 'aria-expanded': String(state.open === beat.id),
+      onclick: function () { openBuy(state.open === beat.id ? null : beat.id); } },
+      state.open === beat.id ? 'Close' : 'From ' + money(Math.min.apply(null, prices)));
+  }
+  var ext = beat.audio_path.split('.').pop();
+  var filename = (p.name + ' - ' + beat.title).replace(/[\\/:*?"<>|]+/g, '').slice(0, 120) + '.' + ext;
+  add(item, h('div', { class: 'beat' },
+    h('button', { type: 'button', class: 'art', onclick: function () { toggle(beat); } },
+      beat.cover_path ? h('img', { src: publicUrl(beat.cover_path), alt: '', loading: 'lazy', width: 56, height: 56 }) : null,
+      h('i')),
+    h('div', { class: 'info' }, h('h3', { text: beat.title, title: beat.title }), h('p', { text: meta || p.name, title: meta })),
+    h('div', { class: 'wave' }, svg(w.d, 'base', w.box, true), svg(w.d, 'fill', w.box, true), range),
+    h('span', { class: 'time' }),
+    beat.sold ? null : h('a', { class: 'btn dl', href: publicUrl(beat.audio_path) + '?download=' + encodeURIComponent(filename),
+      target: '_blank', rel: 'noopener', title: 'Download preview', 'aria-label': 'Download ' + beat.title }, svg(ICON_DOWN)),
+    buy));
+  if (state.open === beat.id && !beat.sold && prices.length) add(item, buyPanel(beat, p));
+  return item;
+}
+
+function paypalLink(beat, p, lease, price) {
+  return 'https://www.paypal.com/cgi-bin/webscr?' + new URLSearchParams({
+    cmd: '_xclick',
+    business: p.paypal_email,
+    item_name: (lease.label + ': ' + beat.title + ' (' + p.name + ')').slice(0, 127),
+    amount: price.toFixed(2),
+    currency_code: CURRENCY,
+    no_shipping: '1'
+  }).toString();
+}
+
+function buyPanel(beat, p) {
+  var copy = h('button', { type: 'button', class: 'link', onclick: function () {
+    var btn = this;
+    var fail = function () { btn.textContent = 'Select the email and copy it'; };
+    if (!navigator.clipboard) return fail();
+    navigator.clipboard.writeText(p.paypal_email).then(function () { btn.textContent = 'Copied'; }, fail);
+  } }, 'Copy email');
+  return h('div', { class: 'panel' },
+    h('div', { class: 'leases' }, LEASES.map(function (l) {
+      var price = priceOf(beat, p, l.field);
+      if (price == null) return null;
+      return h('div', { class: 'lease' }, h('h3', { text: l.label }), h('b', { text: money(price) }),
+        h('a', { class: 'btn primary', href: paypalLink(beat, p, l, price), target: '_blank', rel: 'noopener' }, 'Pay with PayPal'));
+    })),
+    h('h3', { text: 'How you get your beat' }),
+    h('ol', {},
+      h('li', { text: 'Pick a lease above. PayPal opens in a new tab and you pay ' + p.name + ' directly.' }),
+      h('li', { text: 'Check that the payment shows the lease type and "' + beat.title + '". If you send money by hand, put both in the note.' }),
+      h('li', { text: p.name + ' sends your files to the email on your PayPal account.' })),
+    p.instructions ? [h('h3', { text: 'License terms from ' + p.name }), h('p', { class: 'terms', text: p.instructions })] : null,
+    h('div', { class: 'manual' }, 'PayPal button not working? Send the amount to ', h('strong', { text: p.paypal_email }), copy),
+    h('p', { class: 'hint', text: 'Payment goes straight to the producer. This site does not process or hold any money. The free download is a preview and is not a license.' }));
+}
+
+function openBuy(id) {
+  state.open = id;
+  renderList();
+  var btn = id && root.querySelector('.item[data-id="' + id + '"] .buy');
+  if (btn) btn.focus({ preventScroll: true });
+}
+
+function renderList() {
+  var box = root.querySelector('#bs-list');
+  if (!box) return;
+  var q = state.query.trim().toLowerCase();
+  var nodes = [];
+  state.producers.forEach(function (p) {
+    if (state.filter !== 'all' && state.filter !== p.id) return;
+    var beats = state.beats.filter(function (b) { return b.producer_id === p.id; });
+    if (q) beats = beats.filter(function (b) {
+      return [b.title, b.tags, b.music_key, b.bpm ? b.bpm + ' bpm' : '', p.name].join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+    if (q && !beats.length) return;
+    var all = q || state.filter === p.id || state.more[p.id];
+    var shown = all ? beats : beats.slice(0, 5);
+    var count = state.beats.filter(function (b) { return b.producer_id === p.id; }).length;
+    nodes.push(h('section', { class: 'prod', 'aria-label': p.name },
+      h('div', { class: 'prod-head' }, h('h2', { text: p.name }), h('span', { text: count === 1 ? '1 beat' : count + ' beats' })),
+      shown.map(function (b) { return beatItem(b, p); }),
+      !beats.length ? h('p', { class: 'empty', text: 'New beats coming soon.' }) : null,
+      shown.length < beats.length ? h('button', { type: 'button', class: 'more', onclick: function () { state.more[p.id] = true; renderList(); } }, 'Show all ' + beats.length + ' beats') : null));
+  });
+  if (!nodes.length) nodes.push(h('p', { class: 'empty', text: q ? 'No beats match your search.' : 'No beats yet.' }));
+  box.replaceChildren.apply(box, nodes);
+  paintPlayer();
+}
+
+function renderStore() {
+  var chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter by producer' });
+  function drawChips() {
+    var list = [{ id: 'all', name: 'All producers' }].concat(state.producers);
+    chips.replaceChildren.apply(chips, list.map(function (p) {
+      return h('button', { type: 'button', class: 'chip', 'aria-pressed': String(state.filter === p.id), onclick: function () {
+        state.filter = p.id; state.open = null; drawChips(); renderList();
+        chips.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+      } }, p.name);
+    }));
+  }
+  if (!state.producers.some(function (p) { return p.id === state.filter; })) state.filter = 'all';
+  drawChips();
+  show(
+    h('div', { class: 'bar' }, chips,
+      h('input', { type: 'search', placeholder: 'Search beats, BPM, key', 'aria-label': 'Search beats', value: state.query,
+        oninput: function () { state.query = this.value; renderList(); } })),
+    h('div', { id: 'bs-list' }),
+    h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link', onclick: openAccount }, getSession() ? 'My uploads' : 'Producer login')));
+  renderList();
+}
+
+async function goStore() {
+  if (uploading) return;
+  if (!state.loaded) show(h('p', { class: 'empty', text: 'Loading beats' }));
+  try {
+    await loadData();
+    renderStore();
+  } catch (e) {
+    show(h('p', { class: 'empty', text: 'Beats could not load. ' + e.message }),
+      h('button', { type: 'button', onclick: goStore }, 'Try again'));
+  }
+  toTop();
+}
+
+/* ---------- login and sign up ---------- */
+function field(label, attrs, hint) {
+  var input = h(attrs.rows ? 'textarea' : 'input', attrs);
+  return { input: input, el: h('label', { class: 'f' }, label, hint ? h('span', { class: 'hint', text: ' ' + hint }) : null, input) };
+}
+function say(el, text, ok) { el.textContent = text || ''; el.className = 'msg' + (ok ? ' ok' : ''); }
+function submitter(button, msg, work) {
+  return async function (ev) {
+    ev.preventDefault();
+    if (button.disabled) return;
+    var label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Please wait';
+    say(msg, '');
+    try { await work(); }
+    catch (e) { say(msg, e.message); }
+    button.disabled = false;
+    button.textContent = label;
+  };
+}
+
+async function openAccount() {
+  if (!getSession()) return renderAuth('login');
+  show(h('p', { class: 'empty', text: 'Loading your account' }));
+  try {
+    await loadData();
+    await loadMe();
+    if (state.me) renderDashboard(); else renderFinish();
+  } catch (e) {
+    if (!getSession()) return renderAuth('login', e.message);
+    show(h('p', { class: 'empty', text: e.message }),
+      h('button', { type: 'button', onclick: openAccount }, 'Try again'), ' ',
+      h('button', { type: 'button', onclick: logOut }, 'Log out'));
+  }
+  toTop();
+}
+
+function renderAuth(mode, notice) {
+  var msg = h('p', { class: 'msg', role: 'alert' });
+  var signup = mode === 'signup';
+  var code = field('Invite key', { type: 'text', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' }, '(from the site owner)');
+  var name = field('Producer name', { type: 'text', required: true, maxlength: 40, autocomplete: 'nickname' }, '(your section title)');
+  var paypal = field('PayPal email', { type: 'email', required: true, maxlength: 127, autocomplete: 'off' }, '(buyers pay this, and it is visible to them)');
+  var email = field('Login email', { type: 'email', name: 'email', required: true, autocomplete: 'username' });
+  var pass = field('Password', { type: 'password', name: 'password', required: true, minlength: signup ? 8 : null, autocomplete: signup ? 'new-password' : 'current-password' }, signup ? '(8 characters or more)' : '');
+  var button = h('button', { type: 'submit', class: 'primary' }, signup ? 'Create account' : 'Log in');
+
+  var form = h('form', { onsubmit: submitter(button, msg, async function () {
+    var body = { email: email.input.value.trim(), password: pass.input.value };
+    if (!signup) {
+      saveSession(await request('/auth/v1/token?grant_type=password', { method: 'POST', body: body }));
+      return openAccount();
+    }
+    if (!name.input.value.trim()) throw new Error('Type your producer name.');
+    if (!(await rpc('check_invite', { p_code: code.input.value }))) throw new Error('That invite key is not valid or was already used.');
+    var res = await request('/auth/v1/signup', { method: 'POST', body: body });
+    if (!res.access_token) return renderAuth('login', 'Check your email to confirm your account, then log in and enter your invite key again.');
+    saveSession(res);
+    try {
+      await rpc('redeem_invite', { p_code: code.input.value, p_name: name.input.value, p_paypal: paypal.input.value }, true);
+    } catch (e) {
+      return renderFinish(e.message, { code: code.input.value, name: name.input.value, paypal: paypal.input.value });
+    }
+    return openAccount();
+  }) }, signup ? [code.el, name.el, paypal.el] : null, email.el, pass.el, button, msg);
+
+  show(h('div', { class: 'box' },
+    h('button', { type: 'button', class: 'link', onclick: goStore }, 'Back to beats'),
+    h('div', { class: 'tabs' },
+      h('button', { type: 'button', 'aria-pressed': String(!signup), onclick: function () { renderAuth('login'); } }, 'Log in'),
+      h('button', { type: 'button', 'aria-pressed': String(signup), onclick: function () { renderAuth('signup'); } }, 'Sign up with invite')),
+    form,
+    signup ? null : h('p', { class: 'hint', text: 'Forgot your password? Ask the site owner to reset it.' })));
+  if (notice) say(msg, notice);
+  toTop();
+}
+
+function renderFinish(error, prefill) {
+  prefill = prefill || {};
+  var msg = h('p', { class: 'msg', role: 'alert' });
+  var code = field('Invite key', { type: 'text', required: true, autocomplete: 'off', value: prefill.code || '' });
+  var name = field('Producer name', { type: 'text', required: true, maxlength: 40, value: prefill.name || '' });
+  var paypal = field('PayPal email', { type: 'email', required: true, maxlength: 127, value: prefill.paypal || '' });
+  var button = h('button', { type: 'submit', class: 'primary' }, 'Create my section');
+  show(h('div', { class: 'box' },
+    h('h2', { text: 'Finish setting up' }),
+    h('p', { class: 'hint', text: 'Signed in as ' + (getSession() || {}).email + '. You need a valid invite key to upload.' }),
+    h('form', { onsubmit: submitter(button, msg, async function () {
+      await rpc('redeem_invite', { p_code: code.input.value, p_name: name.input.value, p_paypal: paypal.input.value }, true);
+      return openAccount();
+    }) }, code.el, name.el, paypal.el, button, msg),
+    h('button', { type: 'button', class: 'link', onclick: logOut }, 'Log out')));
+  if (error) say(msg, error);
+  toTop();
+}
+
+async function logOut() {
+  if (uploading) return;
+  try { await authed('/auth/v1/logout?scope=local', { method: 'POST' }); } catch (e) {}
+  setSession(null);
+  state.me = null;
+  goStore();
+}
+
+/* ---------- producer dashboard ---------- */
+function priceFields(values, defaults) {
+  var out = LEASES.map(function (l) {
+    var d = defaults && defaults[l.field];
+    var f = field(l.label + ' (' + CURRENCY + ')', { type: 'text', inputmode: 'decimal', value: values && values[l.field] != null ? values[l.field] : '',
+      placeholder: d != null ? 'Usual: ' + d : 'Not offered' });
+    f.key = l.field;
+    f.label = l.label;
+    return f;
+  });
+  return {
+    el: h('div', { class: 'cols' }, out.map(function (f) { return f.el; })),
+    read: function () {
+      var r = {};
+      out.forEach(function (f) { r[f.key] = parsePrice(f.input, f.label); });
+      return r;
+    }
+  };
+}
+
+function renderDashboard(notice) {
+  var me = state.me;
+  var noPrices = LEASES.every(function (l) { return me[l.field] == null; });
+  var upload = uploadBlock(me), profile = profileBlock(me);
+  show(h('div', { class: 'wide' },
+    h('div', { class: 'bar' },
+      h('h2', { text: me.name, style: 'flex:1' }),
+      h('button', { type: 'button', onclick: goStore }, 'View store'),
+      h('button', { type: 'button', onclick: logOut }, 'Log out')),
+    notice ? h('p', { class: 'msg ok', role: 'status', text: notice }) : null,
+    noPrices ? [h('p', { class: 'note', text: 'Start here: set your lease prices so buyers see a buy button on your beats.' }), profile, upload] : [upload, profile],
+    myBeatsBlock(me),
+    passwordBlock()));
+}
+
+function readAsAudioInfo(file) {
+  // Confirms the browser can actually play the file, and gets its length.
+  return new Promise(function (resolve, reject) {
+    var a = new Audio(), url = URL.createObjectURL(file);
+    var done = function (fn, v) { clearTimeout(timer); a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); URL.revokeObjectURL(url); fn(v); };
+    var timer = setTimeout(function () { done(resolve, null); }, 8000);
+    a.preload = 'metadata';
+    a.onloadedmetadata = function () { done(resolve, isFinite(a.duration) ? Math.round(a.duration) : null); };
+    a.onerror = function () { done(reject, new Error('This audio file cannot be played in a browser. Export it again as an MP3 and retry.')); };
+    a.src = url;
+  });
+}
+async function readPeaks(file) {
+  try {
+    var Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var buf = await file.arrayBuffer();
+    var decoded = await new Promise(function (res, rej) { new Ctx(1, 1, 44100).decodeAudioData(buf, res, rej); });
+    var data = decoded.getChannelData(0), n = 80, size = Math.floor(data.length / n), peaks = [];
+    if (!size) return null;
+    for (var i = 0; i < n; i++) {
+      var sum = 0, count = 0;
+      for (var j = i * size; j < (i + 1) * size; j += 16) { sum += data[j] * data[j]; count++; }
+      peaks.push(Math.sqrt(sum / count));
+    }
+    var max = Math.max.apply(null, peaks) || 1;
+    return peaks.map(function (v) { return Math.round(8 + 92 * v / max); });
+  } catch (e) { return null; }   // the waveform is optional
+}
+function shrinkCover(file) {
+  // Center-crops to a 600px square JPEG so covers load fast.
+  return new Promise(function (resolve, reject) {
+    var img = new Image(), url = URL.createObjectURL(file);
+    var fail = function () { URL.revokeObjectURL(url); reject(new Error('That cover image could not be read. Use a JPG or PNG.')); };
+    img.onload = function () {
+      var side = Math.min(img.naturalWidth, img.naturalHeight), out = Math.min(600, side);
+      if (!side) return fail();
+      var c = document.createElement('canvas');
+      c.width = c.height = out;
+      var g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, out, out);
+      g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, out, out);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (b) { if (b) resolve(b); else fail(); }, 'image/jpeg', 0.85);
+    };
+    img.onerror = fail;
+    img.src = url;
+  });
+}
+
+function uploadBlock(me) {
+  var file = null;
+  var msg = h('p', { class: 'msg', role: 'alert' });
+  var picked = h('strong', { text: 'Choose a beat or drag it here' });
+  var input = h('input', { type: 'file', accept: '.mp3,.wav,.m4a,audio/mpeg,audio/wav,audio/mp4', onchange: function () { pick(this.files[0]); } });
+  var title = field('Title', { type: 'text', required: true, maxlength: 80 });
+  var bpm = field('BPM', { type: 'text', inputmode: 'numeric' });
+  var key = field('Key', { type: 'text', maxlength: 20, placeholder: 'F minor' });
+  var tags = field('Genre and tags', { type: 'text', maxlength: 120, placeholder: 'trap, dark' });
+  var cover = field('Cover art', { type: 'file', accept: 'image/*' }, '(optional)');
+  var prices = priceFields(null, me);
+  var bar = h('progress', { max: 100, value: 0, hidden: true, 'aria-label': 'Upload progress' });
+  var button = h('button', { type: 'submit', class: 'primary' }, 'Upload beat');
+  var autoTitle = '';
+
+  function extOf(f) { return (f.name.split('.').pop() || '').toLowerCase(); }
+  function pick(f) {
+    if (!f) return;
+    say(msg, '');
+    var problem = !TYPES[extOf(f)] ? 'Use an MP3, WAV or M4A file.'
+      : f.size > MAX_BYTES ? 'That file is ' + (f.size / 1048576).toFixed(0) + ' MB. The limit is 50 MB, so export it as an MP3.'
+      : !f.size ? 'That file is empty.' : '';
+    if (problem) { file = null; input.value = ''; picked.textContent = 'Choose a beat or drag it here'; return say(msg, problem); }
+    file = f;
+    picked.textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
+    if (!title.input.value || title.input.value === autoTitle) {
+      autoTitle = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 80);
+      title.input.value = autoTitle;
+    }
+  }
+
+  var drop = h('label', { class: 'drop',
+    ondragover: function (e) { e.preventDefault(); this.classList.add('over'); },
+    ondragleave: function () { this.classList.remove('over'); },
+    ondrop: function (e) { e.preventDefault(); this.classList.remove('over'); if (!uploading) pick(e.dataTransfer.files[0]); }
+  }, input, picked, h('span', { class: 'hint', text: 'MP3, WAV or M4A, up to 50 MB' }));
+
+  var form = h('form', { onsubmit: async function (ev) {
+    ev.preventDefault();
+    if (uploading) return;
+    say(msg, '');
+    var sent = [];
+    try {
+      if (!file) throw new Error('Choose an audio file first.');
+      if (!title.input.value.trim()) throw new Error('Give the beat a title.');
+      var row = Object.assign({ title: title.input.value.trim(), bpm: parseBpm(bpm.input), music_key: key.input.value.trim(), tags: tags.input.value.trim() }, prices.read());
+      var art = cover.input.files[0];
+      uploading = true;
+      button.disabled = true;
+      button.textContent = 'Reading file';
+      row.duration = await readAsAudioInfo(file);
+      row.peaks = await readPeaks(file);
+      var artBlob = art ? await shrinkCover(art) : null;
+      var ext = extOf(file), base = me.id + '/' + uid();
+      row.audio_path = base + '.' + ext;
+      bar.hidden = false;
+      button.textContent = 'Uploading';
+      sent.push(row.audio_path);
+      await uploadFile(row.audio_path, file, TYPES[ext], function (r) {
+        bar.value = Math.round(r * 100);
+        button.textContent = 'Uploading ' + Math.round(r * 100) + '%';
+      });
+      if (artBlob) {
+        row.cover_path = base + '.jpg';
+        sent.push(row.cover_path);
+        await uploadFile(row.cover_path, artBlob, 'image/jpeg');
+      }
+      await authed('/rest/v1/beats', { method: 'POST', body: row, prefer: 'return=minimal' });
+      sent = [];
+      uploading = false;
+      await loadData();
+      renderDashboard('Uploaded "' + row.title + '". It is live in your section now.');
+      toTop();
+    } catch (e) {
+      if (sent.length) removeFiles(sent).catch(function () {});
+      uploading = false;
+      bar.hidden = true;
+      button.disabled = false;
+      button.textContent = 'Upload beat';
+      say(msg, e.message);
+    }
+  } }, drop,
+    h('p', { class: 'hint', text: 'Anyone can play and download this file for free, so upload a tagged preview. Send the clean files yourself after someone pays.' }),
+    title.el, h('div', { class: 'cols' }, bpm.el, key.el, tags.el), cover.el,
+    h('details', {}, h('summary', { text: 'Different prices for this beat' }), prices.el),
+    bar, button, msg);
+
+  return h('div', { class: 'block' }, h('h2', { text: 'Upload a beat' }), form);
+}
+
+function profileBlock(me) {
+  var msg = h('p', { class: 'msg', role: 'status' });
+  var name = field('Producer name', { type: 'text', required: true, maxlength: 40, value: me.name });
+  var paypal = field('PayPal email', { type: 'email', required: true, maxlength: 127, value: me.paypal_email }, '(buyers pay this)');
+  var prices = priceFields(me);
+  var terms = field('Instructions and license terms', { rows: 5, maxlength: 2000, value: me.instructions,
+    placeholder: 'Example: Files are sent within 24 hours. MP3 lease: up to 50,000 streams, credit "prod. by (name)".' });
+  var button = h('button', { type: 'submit', class: 'primary' }, 'Save');
+  return h('div', { class: 'block' }, h('h2', { text: 'Prices and PayPal' }),
+    h('form', { onsubmit: submitter(button, msg, async function () {
+      if (uploading) throw new Error('Wait for the upload to finish.');
+      var body = Object.assign({ name: name.input.value.trim(), paypal_email: paypal.input.value.trim(), instructions: terms.input.value.trim() }, prices.read());
+      if (!body.name) throw new Error('Type your producer name.');
+      var rows = await authed('/rest/v1/producers?id=eq.' + me.id, { method: 'PATCH', body: body, prefer: 'return=representation' });
+      if (!rows.length) throw new Error('Nothing was saved. Log out and back in.');
+      await loadData();
+      state.me = rows[0];
+      renderDashboard('Saved your prices and details.');
+      toTop();
+    }) }, name.el, paypal.el, h('p', { class: 'hint', text: 'Leave a price empty if you do not offer that lease.' }), prices.el, terms.el, button, msg));
+}
+
+function myBeatsBlock(me) {
+  var mine = state.beats.filter(function (b) { return b.producer_id === me.id; });
+  return h('div', { class: 'block' }, h('h2', { text: 'Your beats (' + mine.length + ')' }),
+    mine.length ? mine.map(function (b) { return myBeat(me, b); }) : h('p', { class: 'hint', text: 'Nothing uploaded yet.' }));
+}
+
+function myBeat(me, beat) {
+  var msg = h('p', { class: 'msg', role: 'alert' });
+  var editor = h('div', {});
+  var wrap = h('div', { class: 'mine' });
+
+  async function change(method, body) {
+    if (uploading) throw new Error('Wait for the upload to finish.');
+    var rows = await authed('/rest/v1/beats?id=eq.' + beat.id, { method: method, body: body, prefer: 'return=representation' });
+    if (!rows.length) throw new Error('Nothing changed. Reload the page and try again.');
+  }
+  async function done(text) { await loadData(); renderDashboard(text); toTop(); }
+
+  function edit() {
+    if (editor.firstChild) return editor.replaceChildren();
+    var title = field('Title', { type: 'text', required: true, maxlength: 80, value: beat.title });
+    var bpm = field('BPM', { type: 'text', inputmode: 'numeric', value: beat.bpm == null ? '' : beat.bpm });
+    var key = field('Key', { type: 'text', maxlength: 20, value: beat.music_key });
+    var tags = field('Genre and tags', { type: 'text', maxlength: 120, value: beat.tags });
+    var prices = priceFields(beat, me);
+    var button = h('button', { type: 'submit', class: 'primary' }, 'Save changes');
+    editor.replaceChildren(h('form', { onsubmit: submitter(button, msg, async function () {
+      if (!title.input.value.trim()) throw new Error('Give the beat a title.');
+      await change('PATCH', Object.assign({ title: title.input.value.trim(), bpm: parseBpm(bpm.input), music_key: key.input.value.trim(), tags: tags.input.value.trim() }, prices.read()));
+      await done('Saved "' + title.input.value.trim() + '".');
+    }) }, title.el, h('div', { class: 'cols' }, bpm.el, key.el, tags.el),
+      h('p', { class: 'hint', text: 'Empty price boxes use your usual prices.' }), prices.el, button));
+  }
+
+  var sold = h('button', { type: 'button', onclick: async function () {
+    this.disabled = true;
+    try { await change('PATCH', { sold: !beat.sold }); await done(beat.sold ? '"' + beat.title + '" is for sale again.' : 'Marked "' + beat.title + '" as sold.'); }
+    catch (e) { say(msg, e.message); this.disabled = false; }
+  } }, beat.sold ? 'Put back on sale' : 'Mark as sold');
+
+  var armed = false, timer;
+  var del = h('button', { type: 'button', class: 'danger', onclick: async function () {
+    var btn = this;
+    if (!armed) {
+      armed = true;
+      btn.textContent = 'Tap again to delete';
+      timer = setTimeout(function () { armed = false; btn.textContent = 'Delete'; }, 4000);
+      return;
+    }
+    clearTimeout(timer);
+    btn.disabled = true;
+    try {
+      await change('DELETE');
+      await removeFiles([beat.audio_path, beat.cover_path]).catch(function () {});
+      await done('Deleted "' + beat.title + '".');
+    } catch (e) { say(msg, e.message); btn.disabled = false; armed = false; btn.textContent = 'Delete'; }
+  } }, 'Delete');
+
+  add(wrap, [h('div', { class: 'mine-row' },
+    h('div', {}, h('strong', { text: beat.title }), beat.sold ? h('span', { class: 'hint', text: ' (sold)' }) : null),
+    h('button', { type: 'button', onclick: edit }, 'Edit'), sold, del), editor, msg]);
+  return wrap;
+}
+
+function passwordBlock() {
+  var msg = h('p', { class: 'msg', role: 'status' });
+  var pass = field('New password', { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' }, '(8 characters or more)');
+  var button = h('button', { type: 'submit' }, 'Change password');
+  return h('div', { class: 'block' }, h('details', {}, h('summary', { text: 'Change password' }),
+    h('form', { onsubmit: submitter(button, msg, async function () {
+      await authed('/auth/v1/user', { method: 'PUT', body: { password: pass.input.value } });
+      pass.input.value = '';
+      say(msg, 'Password changed.', true);
+    }) }, pass.el, button, msg)));
+}
+
+/* ---------- page plumbing ---------- */
+function show() { root.replaceChildren(); for (var i = 0; i < arguments.length; i++) add(root, arguments[i]); postHeight(); }
+function postHeight() {
+  if (window.parent !== window) window.parent.postMessage({ beatstore: true, height: Math.ceil(root.getBoundingClientRect().height) }, '*');
+}
+function toTop() {
+  postHeight();
+  if (window.parent !== window) window.parent.postMessage({ beatstore: true, top: true }, '*');
+}
+if (window.parent !== window) {
+  if (window.ResizeObserver) new ResizeObserver(postHeight).observe(root);
+  setInterval(postHeight, 1000);
+}
+window.addEventListener('beforeunload', function (e) { if (uploading) { e.preventDefault(); e.returnValue = ''; } });
+// Dropping a file outside the upload box should not navigate away from the page.
+['dragover', 'drop'].forEach(function (ev) { window.addEventListener(ev, function (e) { e.preventDefault(); }); });
+
+if (/YOUR-/.test(SUPABASE_URL + SUPABASE_KEY)) {
+  show(h('p', { class: 'empty', text: 'Beat store is not connected yet. Add your Supabase URL and publishable key at the top of the script in index.html.' }));
+} else {
+  goStore();
+}
+})();
+</script>
+</body>
+</html>
