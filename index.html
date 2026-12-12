@@ -7,7 +7,7 @@
 <style>
 :root{color-scheme:light}
 html,body{margin:0;padding:0;background:#fff}
-#bs{--ink:#121317;--mut:#686d76;--line:#e7e8ec;--soft:#f5f6f8;--blue:#2b47f5;--red:#c0262d;--green:#117a45;
+#bs{--ink:#121317;--mut:#686d76;--line:#e7e8ec;--soft:#f5f6f8;--accent:#e0212d;--red:#c0262d;--green:#117a45;
   font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;
   max-width:1080px;margin:0 auto;padding:16px;display:flow-root;-webkit-text-size-adjust:100%}
 #bs *{box-sizing:border-box}
@@ -25,7 +25,7 @@ html,body{margin:0;padding:0;background:#fff}
 #bs .link{border:0;background:none;padding:4px 2px;min-height:0;color:var(--mut);font-weight:500;text-decoration:underline;text-underline-offset:3px}
 #bs .link:hover{color:var(--ink)}
 #bs .danger{color:var(--red)}
-#bs :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#bs :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #bs input:not([type=range]):not([type=file]),#bs textarea{width:100%;border:1px solid #d6d8de;border-radius:8px;padding:9px 11px;font-size:16px;background:#fff}
 #bs textarea{min-height:96px;resize:vertical}
 #bs label.f{display:block;font-weight:550;font-size:14px}
@@ -44,7 +44,7 @@ html,body{margin:0;padding:0;background:#fff}
 #bs .vol{display:flex;align-items:center;gap:4px;margin-left:auto}
 #bs .vol button{width:38px;padding:0;border:0;background:none}
 #bs .vol button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#bs .vol input{width:96px;margin:0;accent-color:var(--blue);cursor:pointer}
+#bs .vol input{width:96px;margin:0;accent-color:var(--accent);cursor:pointer}
 
 /* producer sections */
 #bs section.prod{margin-top:26px}
@@ -60,15 +60,15 @@ html,body{margin:0;padding:0;background:#fff}
 #bs .art img{width:100%;height:100%;object-fit:cover;display:block}
 #bs .art i{position:absolute;left:12px;top:12px;width:32px;height:32px;border-radius:50%;background:rgba(18,19,23,.82);display:flex;align-items:center;justify-content:center}
 #bs .art svg{width:16px;height:16px;fill:#fff}
-#bs .item.on .art i{background:var(--blue)}
+#bs .item.on .art i{background:var(--accent)}
 #bs .info{grid-area:info;min-width:0}
 #bs .info h3,#bs .info p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bs .info p{color:var(--mut);font-size:13px}
 #bs .wave{grid-area:wave;position:relative;height:38px}
 #bs .wave svg{position:absolute;inset:0;width:100%;height:100%;fill:#d5d7de}
-#bs .wave svg.fill{fill:var(--blue);clip-path:inset(0 100% 0 0)}
+#bs .wave svg.fill{fill:var(--accent);clip-path:inset(0 100% 0 0)}
 #bs .wave input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
-#bs .wave:focus-within{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+#bs .wave:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 #bs .time{grid-area:time;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
 #bs .dl{grid-area:dl;width:38px;padding:0}
 #bs .dl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -95,13 +95,13 @@ html,body{margin:0;padding:0;background:#fff}
 #bs .block>h2{margin-bottom:14px}
 #bs .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
 #bs .drop{display:block;border:2px dashed #c9ccd4;border-radius:12px;padding:22px;text-align:center;cursor:pointer}
-#bs .drop.over{border-color:var(--blue);background:#f1f3ff}
+#bs .drop.over{border-color:var(--accent);background:#fff1f2}
 #bs .drop strong{display:block;overflow-wrap:anywhere}
 #bs .drop input{position:absolute;opacity:0;width:1px;height:1px}
-#bs .drop:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+#bs .drop:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 #bs input[type=file]{display:block;max-width:100%;font-size:14px;margin-top:6px}
 #bs summary{cursor:pointer;font-weight:550;font-size:14px;margin-bottom:8px}
-#bs progress{width:100%;height:10px;accent-color:var(--blue)}
+#bs progress{width:100%;height:10px;accent-color:var(--accent)}
 #bs .mine{border-bottom:1px solid var(--line);padding:12px 0}
 #bs .mine-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #bs .mine-row div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
