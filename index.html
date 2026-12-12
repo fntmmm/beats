@@ -202,6 +202,25 @@ function parsePrice(input, label) {
   if (!/^\d+(\.\d{1,2})?$/.test(raw) || n < 1 || n > 999999) throw new Error(label + ' price must be a number from 1 to 999999, like 29.99.');
   return n;
 }
+function parseCashtag(input) {
+  var raw = input.value.trim().replace(/^\$/, '');
+  if (raw === '') return null;
+  if (!/^[A-Za-z0-9_]{1,20}$/.test(raw) || !/[A-Za-z]/.test(raw)) throw new Error('The Cash App $cashtag can use letters, numbers and underscores (20 characters max), like $BeatsByKilo.');
+  return raw;
+}
+function paymentFields(values) {
+  values = values || {};
+  var paypal = field('PayPal email', { type: 'email', maxlength: 127, autocomplete: 'off', value: values.paypal || '' }, '(optional)');
+  var cashapp = field('Cash App $cashtag', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: values.cashapp ? '$' + values.cashapp : '', placeholder: '$yourcashtag' }, '(optional)');
+  return {
+    els: [paypal.el, cashapp.el, h('p', { class: 'hint', text: 'Add at least one. Buyers can pay you with whichever you fill in, and they can see it.' })],
+    read: function () {
+      var pp = paypal.input.value.trim() || null, ct = parseCashtag(cashapp.input);
+      if (!pp && !ct) throw new Error('Add a PayPal email or a Cash App $cashtag so buyers can pay you.');
+      return { paypal: pp, cashapp: ct };
+    }
+  };
+}
 function parseBpm(input) {
   var raw = input.value.trim();
   if (raw === '') return null;
@@ -272,6 +291,7 @@ function apiError(status, j) {
   if (/invalid login credentials/i.test(m)) m = 'Wrong email or password.';
   else if (/already (been )?registered/i.test(m) || code === 'user_already_exists') m = 'That email already has an account. Use "Log in" instead.';
   else if (/email not confirmed/i.test(m)) m = 'Confirm your email first (check your inbox), then log in.';
+  else if (/cashapp_tag/i.test(m) && /column|schema cache/i.test(m)) m = 'Payments are not updated in your database yet. Run update-payments.sql in Supabase, then try again.';
   else if (code === '23505') m = 'That name is already taken. Pick another one.';
   else if (code === '23514') m = 'One of the fields has a value that is not allowed. Check it and try again.';
   else if (status === 429) m = 'Too many tries. Wait a minute and try again.';
@@ -446,27 +466,42 @@ function paypalLink(beat, p, lease, price) {
   }).toString();
 }
 
-function buyPanel(beat, p) {
-  var copy = h('button', { type: 'button', class: 'link', onclick: function () {
+function cashappLink(p, price) {
+  return 'https://cash.app/$' + encodeURIComponent(p.cashapp_tag) + '/' + price.toFixed(2);
+}
+function copyButton(text, label) {
+  return h('button', { type: 'button', class: 'link', onclick: function () {
     var btn = this;
-    var fail = function () { btn.textContent = 'Select the email and copy it'; };
+    var fail = function () { btn.textContent = 'Select it and copy'; };
     if (!navigator.clipboard) return fail();
-    navigator.clipboard.writeText(p.paypal_email).then(function () { btn.textContent = 'Copied'; }, fail);
-  } }, 'Copy email');
+    navigator.clipboard.writeText(text).then(function () { btn.textContent = 'Copied'; }, fail);
+  } }, label);
+}
+
+function buyPanel(beat, p) {
+  var pp = !!p.paypal_email, cash = !!p.cashapp_tag, both = pp && cash;
+  var noteStep = both ? 'PayPal fills in the lease and beat for you. On Cash App, type the lease, "' + beat.title + '" and your email in the note.'
+    : cash ? 'Cash App cannot fill in the beat for you, so type the lease, "' + beat.title + '" and your email in the note.'
+    : 'Check that the payment shows the lease type and "' + beat.title + '". If you send money by hand, put both in the note.';
+  var filesStep = both ? p.name + ' sends your files to the email on your PayPal account, or to the email you put in your Cash App note.'
+    : cash ? p.name + ' sends your files to the email you put in your Cash App note.'
+    : p.name + ' sends your files to the email on your PayPal account.';
   return h('div', { class: 'panel' },
     h('div', { class: 'leases' }, LEASES.map(function (l) {
       var price = priceOf(beat, p, l.field);
       if (price == null) return null;
       return h('div', { class: 'lease' }, h('h3', { text: l.label }), h('b', { text: money(price) }),
-        h('a', { class: 'btn primary', href: paypalLink(beat, p, l, price), target: '_blank', rel: 'noopener' }, 'Pay with PayPal'));
+        pp ? h('a', { class: 'btn primary', href: paypalLink(beat, p, l, price), target: '_blank', rel: 'noopener' }, 'Pay with PayPal') : null,
+        cash ? h('a', { class: 'btn' + (pp ? '' : ' primary'), href: cashappLink(p, price), target: '_blank', rel: 'noopener' }, 'Pay with Cash App') : null);
     })),
     h('h3', { text: 'How you get your beat' }),
     h('ol', {},
-      h('li', { text: 'Pick a lease above. PayPal opens in a new tab and you pay ' + p.name + ' directly.' }),
-      h('li', { text: 'Check that the payment shows the lease type and "' + beat.title + '". If you send money by hand, put both in the note.' }),
-      h('li', { text: p.name + ' sends your files to the email on your PayPal account.' })),
+      h('li', { text: 'Pick a lease above' + (both ? ' and a way to pay' : '') + '. It opens in a new tab and you pay ' + p.name + ' directly.' }),
+      h('li', { text: noteStep }),
+      h('li', { text: filesStep })),
     p.instructions ? [h('h3', { text: 'License terms from ' + p.name }), h('p', { class: 'terms', text: p.instructions })] : null,
-    h('div', { class: 'manual' }, 'PayPal button not working? Send the amount to ', h('strong', { text: p.paypal_email }), copy),
+    pp ? h('div', { class: 'manual' }, 'PayPal button not working? Send the amount to ', h('strong', { text: p.paypal_email }), copyButton(p.paypal_email, 'Copy email')) : null,
+    cash ? h('div', { class: 'manual' }, 'Cash App: $' + p.cashapp_tag + ' (the link fills in the amount; if it does not, type the amount from the lease)', copyButton('$' + p.cashapp_tag, 'Copy $cashtag')) : null,
     h('p', { class: 'hint', text: 'Payment goes straight to the producer. This site does not process or hold any money. The free download is a preview and is not a license.' }));
 }
 
@@ -610,7 +645,7 @@ function renderAuth(mode, notice) {
   var signup = mode === 'signup';
   var code = field('Invite key', { type: 'text', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' }, '(from the site owner)');
   var name = field('Producer name', { type: 'text', required: true, maxlength: 40, autocomplete: 'nickname' }, '(your section title)');
-  var paypal = field('PayPal email', { type: 'email', required: true, maxlength: 127, autocomplete: 'off' }, '(buyers pay this, and it is visible to them)');
+  var pay = paymentFields();
   var email = field('Login email', { type: 'email', name: 'email', required: true, autocomplete: 'username' });
   var pass = field('Password', { type: 'password', name: 'password', required: true, minlength: signup ? 8 : null, autocomplete: signup ? 'new-password' : 'current-password' }, signup ? '(8 characters or more)' : '');
   var button = h('button', { type: 'submit', class: 'primary' }, signup ? 'Create account' : 'Log in');
@@ -622,17 +657,18 @@ function renderAuth(mode, notice) {
       return openAccount();
     }
     if (!name.input.value.trim()) throw new Error('Type your producer name.');
+    var how = pay.read();
     if (!(await rpc('check_invite', { p_code: code.input.value }))) throw new Error('That invite key is not valid or was already used.');
     var res = await request('/auth/v1/signup', { method: 'POST', body: body });
     if (!res.access_token) return renderAuth('login', 'Check your email to confirm your account, then log in and enter your invite key again.');
     saveSession(res);
     try {
-      await rpc('redeem_invite', { p_code: code.input.value, p_name: name.input.value, p_paypal: paypal.input.value }, true);
+      await rpc('redeem_invite', { p_code: code.input.value, p_name: name.input.value, p_paypal: how.paypal, p_cashapp: how.cashapp }, true);
     } catch (e) {
-      return renderFinish(e.message, { code: code.input.value, name: name.input.value, paypal: paypal.input.value });
+      return renderFinish(e.message, { code: code.input.value, name: name.input.value, paypal: how.paypal, cashapp: how.cashapp });
     }
     return openAccount();
-  }) }, signup ? [code.el, name.el, paypal.el] : null, email.el, pass.el, button, msg);
+  }) }, signup ? [code.el, name.el].concat(pay.els) : null, email.el, pass.el, button, msg);
 
   show(h('div', { class: 'box' },
     h('button', { type: 'button', class: 'link', onclick: goStore }, 'Back to beats'),
@@ -650,15 +686,16 @@ function renderFinish(error, prefill) {
   var msg = h('p', { class: 'msg', role: 'alert' });
   var code = field('Invite key', { type: 'text', required: true, autocomplete: 'off', value: prefill.code || '' });
   var name = field('Producer name', { type: 'text', required: true, maxlength: 40, value: prefill.name || '' });
-  var paypal = field('PayPal email', { type: 'email', required: true, maxlength: 127, value: prefill.paypal || '' });
+  var pay = paymentFields(prefill);
   var button = h('button', { type: 'submit', class: 'primary' }, 'Create my section');
   show(h('div', { class: 'box' },
     h('h2', { text: 'Finish setting up' }),
     h('p', { class: 'hint', text: 'Signed in as ' + (getSession() || {}).email + '. You need a valid invite key to upload.' }),
     h('form', { onsubmit: submitter(button, msg, async function () {
-      await rpc('redeem_invite', { p_code: code.input.value, p_name: name.input.value, p_paypal: paypal.input.value }, true);
+      var how = pay.read();
+      await rpc('redeem_invite', { p_code: code.input.value, p_name: name.input.value, p_paypal: how.paypal, p_cashapp: how.cashapp }, true);
       return openAccount();
-    }) }, code.el, name.el, paypal.el, button, msg),
+    }) }, [code.el, name.el].concat(pay.els), button, msg),
     h('button', { type: 'button', class: 'link', onclick: logOut }, 'Log out')));
   if (error) say(msg, error);
   toTop();
@@ -850,15 +887,18 @@ function uploadBlock(me) {
 function profileBlock(me) {
   var msg = h('p', { class: 'msg', role: 'status' });
   var name = field('Producer name', { type: 'text', required: true, maxlength: 40, value: me.name });
-  var paypal = field('PayPal email', { type: 'email', required: true, maxlength: 127, value: me.paypal_email }, '(buyers pay this)');
+  var pay = paymentFields({ paypal: me.paypal_email, cashapp: me.cashapp_tag });
   var prices = priceFields(me);
   var terms = field('Instructions and license terms', { rows: 5, maxlength: 2000, value: me.instructions,
     placeholder: 'Example: Files are sent within 24 hours. MP3 lease: up to 50,000 streams, credit "prod. by (name)".' });
   var button = h('button', { type: 'submit', class: 'primary' }, 'Save');
-  return h('div', { class: 'block' }, h('h2', { text: 'Prices and PayPal' }),
+  return h('div', { class: 'block' }, h('h2', { text: 'Prices and payments' }),
     h('form', { onsubmit: submitter(button, msg, async function () {
       if (uploading) throw new Error('Wait for the upload to finish.');
-      var body = Object.assign({ name: name.input.value.trim(), paypal_email: paypal.input.value.trim(), instructions: terms.input.value.trim() }, prices.read());
+      var body = Object.assign({ name: name.input.value.trim(), instructions: terms.input.value.trim() }, prices.read());
+      var how = pay.read();
+      body.paypal_email = how.paypal;
+      body.cashapp_tag = how.cashapp;
       if (!body.name) throw new Error('Type your producer name.');
       var rows = await authed('/rest/v1/producers?id=eq.' + me.id, { method: 'PATCH', body: body, prefer: 'return=representation' });
       if (!rows.length) throw new Error('Nothing was saved. Log out and back in.');
@@ -866,7 +906,7 @@ function profileBlock(me) {
       state.me = rows[0];
       renderDashboard('Saved your prices and details.');
       toTop();
-    }) }, name.el, paypal.el, h('p', { class: 'hint', text: 'Leave a price empty if you do not offer that lease.' }), prices.el, terms.el, button, msg));
+    }) }, name.el, pay.els, h('p', { class: 'hint', text: 'Leave a price empty if you do not offer that lease.' }), prices.el, terms.el, button, msg));
 }
 
 function myBeatsBlock(me) {
