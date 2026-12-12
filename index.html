@@ -41,6 +41,10 @@ html,body{margin:0;padding:0;background:#fff}
 #bs .chip{border-radius:999px;padding:6px 14px;min-height:34px;font-size:14px}
 #bs .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 #bs .bar input[type=search]{width:220px;flex:1 1 180px;max-width:280px;border-radius:999px;padding:7px 14px}
+#bs .vol{display:flex;align-items:center;gap:4px;margin-left:auto}
+#bs .vol button{width:38px;padding:0;border:0;background:none}
+#bs .vol button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bs .vol input{width:96px;margin:0;accent-color:var(--blue);cursor:pointer}
 
 /* producer sections */
 #bs section.prod{margin-top:26px}
@@ -168,6 +172,8 @@ function svg(markup, cls, box, stretch) {
 var ICON_PLAY = '<path d="M7 4.5v15l12-7.5z"/>';
 var ICON_PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
 var ICON_DOWN = '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>';
+var ICON_VOL = '<path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>';
+var ICON_MUTE = '<path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/>';
 
 function money(n) {
   try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: CURRENCY }).format(n).replace(/\.00$/, ''); }
@@ -330,6 +336,13 @@ async function loadMe() {
 /* ---------- audio player ---------- */
 var audio = new Audio();
 audio.preload = 'none';
+audio.style.display = 'none';
+document.body.appendChild(audio);
+var VOL_KEY = 'beatstore-volume';
+var volume = 0.5;                                   // starts at half so the first play is not too loud
+try { var savedVol = parseFloat(localStorage.getItem(VOL_KEY)); if (savedVol >= 0 && savedVol <= 1) volume = savedVol; } catch (e) {}
+audio.volume = volume;
+var volumeWorks = Math.abs(audio.volume - volume) < 0.01;   // iPhones and iPads ignore this and use the side buttons instead
 var current = null, pendingSeek = null, scrubbing = false;
 function load(beat) {
   current = beat.id;
@@ -490,6 +503,35 @@ function renderList() {
   paintPlayer();
 }
 
+function volumeControl() {
+  if (!volumeWorks) return null;
+  var icon = h('button', { type: 'button', 'aria-label': 'Mute', onclick: function () {
+    if (audio.muted || audio.volume === 0) {            // currently silent: bring the sound back
+      audio.muted = false;
+      if (audio.volume === 0) { audio.volume = 0.5; volume = 0.5; slider.value = 50; try { localStorage.setItem(VOL_KEY, '0.5'); } catch (e) {} }
+    } else {
+      audio.muted = true;
+    }
+    paintVolume();
+  } });
+  var slider = h('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(volume * 100), 'aria-label': 'Volume',
+    oninput: function () {
+      volume = this.value / 100;
+      audio.volume = volume;
+      audio.muted = false;
+      try { localStorage.setItem(VOL_KEY, String(volume)); } catch (e) {}
+      paintVolume();
+    } });
+  function paintVolume() {
+    var muted = audio.muted || audio.volume === 0;
+    icon.replaceChildren(svg(muted ? ICON_MUTE : ICON_VOL));
+    icon.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    slider.setAttribute('aria-valuetext', muted ? 'Muted' : Math.round(audio.volume * 100) + ' percent');
+  }
+  paintVolume();
+  return h('div', { class: 'vol' }, icon, slider);
+}
+
 function renderStore() {
   var chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter by producer' });
   function drawChips() {
@@ -506,7 +548,8 @@ function renderStore() {
   show(
     h('div', { class: 'bar' }, chips,
       h('input', { type: 'search', placeholder: 'Search beats, BPM, key', 'aria-label': 'Search beats', value: state.query,
-        oninput: function () { state.query = this.value; renderList(); } })),
+        oninput: function () { state.query = this.value; renderList(); } }),
+      volumeControl()),
     h('div', { id: 'bs-list' }),
     h('div', { class: 'foot' }, h('button', { type: 'button', class: 'link', onclick: openAccount }, getSession() ? 'My uploads' : 'Producer login')));
   renderList();
